@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おかしニョロニョロ</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<meta name="theme-color" content="#ffc4d3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="おかしニョロ">
+<meta name="claude:search" content="おかしニョロニョロは、ドット絵のグミのヘビを指でなぞり、お菓子を一筆書きでぜんぶ食べるのんびりパズルゲーム。1問とくたびに顔つきのかわいいお菓子が1つ届き、24種類がお菓子屋さんの棚にならぶ。ピンクとクリーム色のレトロな見た目。スネークゲームと一筆書きとコレクションを合わせたような遊び。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffc4d3;--ink:#5a2d27;--cream:#fff6e4;--mint:#a9dfd0;--berry:#d92e5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DotGothic16",system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:3px solid var(--ink);background:var(--cream);padding:6px 12px;box-shadow:inset 0 -4px 0 #f3d5b0}
+button:active{box-shadow:inset 0 4px 0 #f3d5b0}
+button:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+canvas{image-rendering:pixelated}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.roof{height:44px;background:repeating-linear-gradient(90deg,var(--berry) 0 32px,var(--cream) 32px 64px);-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 28px no-repeat,radial-gradient(circle at 16px 0,#000 15.5px,#0000 16px) 0 28px/32px 16px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% 28px no-repeat,radial-gradient(circle at 16px 0,#000 15.5px,#0000 16px) 0 28px/32px 16px repeat-x}
+main{max-width:520px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:clamp(30px,8.6vw,40px);line-height:1.05;margin:0;text-align:center;font-weight:400}
+.rule{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:0}
+.rule b{font-size:22px;color:#b81f49;font-weight:400}
+.stage{position:relative;background:var(--ink);padding:10px;display:flex;justify-content:center;box-shadow:0 8px 0 #d98a9c}
+#cv{display:block;touch-action:none}
+.win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--cream);border:8px solid var(--ink);text-align:center;padding:8px}
+.win canvas{width:min(44%,170px);height:auto;animation:pop .5s}
+.win p{margin:0;font-size:26px;line-height:1.2}
+.win small{font-size:15px;text-wrap:balance;word-break:auto-phrase}
+.win button{background:var(--berry);color:#fff;box-shadow:inset 0 -4px 0 #a81e43;margin-top:4px;padding-inline:24px}
+@keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+.ctl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.ctl button{padding:4px 2px;white-space:nowrap;font-size:clamp(13px,3.6vw,16px)}
+</style>
+<div class="roof" aria-hidden="true"></div>
+<main>
+  <h1>おかしニョロニョロ</h1>
+  <p class="rule"><span id="goal">1もんめ</span><span>のこり <b id="cnt">0</b> こ</span></p>
+  <div class="stage">
+    <canvas id="cv" width="80" height="80" aria-label="お菓子がならんだパズルの盤面"></canvas>
+    <div class="win" id="win" role="status" hidden><canvas id="prize" width="20" height="20"></canvas><p id="wtit"></p><small id="wmsg"></small><button id="go">つぎのお菓子へ</button></div>
+  </div>
+  <div class="ctl"><button id="undo">もどす</button><button id="reset">やりなおし</button><button id="hint">ヒント</button><button id="snd">おと：オン</button></div>
+  <style>
+  .shelf{background:var(--cream);border:3px solid var(--ink);padding:10px;margin-top:4px}
+  .shelf h2{font-size:18px;font-weight:400;line-height:1.3;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
+  #shelf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:6px}
+  #shelf button{border:0;border-bottom:5px solid #c98a5e;background:none;box-shadow:none;padding:2px;min-height:44px;display:block}
+  #shelf canvas{display:block;width:100%;max-width:60px;margin:auto}
+  #say{margin:8px 0 0;min-height:3.1em;font-size:15px}
+  .how{margin:0;font-size:15px}
+  .rec{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:15px}
+  @media (orientation:landscape) and (max-height:620px){
+    .roof{display:none}
+    main{max-width:1100px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:start;padding-top:12px}
+    main>*{grid-column:2}.stage{grid-column:1;grid-row:1/span 7;width:min(calc(100vh - 32px),52vw)}
+  }
+  </style>
+  <section class="shelf"><h2><span>お菓子のたな</span><span id="got">0 / 24</span></h2><div id="shelf"></div><p id="say" aria-live="polite">1問とくたびに、お菓子が1つ届きます。</p></section>
+  <p class="how">ヘビの頭から、となりのマスへ指でなぞって、お菓子をぜんぶ食べます。ティーカップのマスは通れません。体の上をなぞると、そこまで戻れます。</p>
+  <div class="rec"><button id="wipe">記録をリセット</button><span id="ask" hidden>たなを空にして、はじめからにしますか？ <button id="yes">はい</button> <button id="no">やめる</button></span></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),ctx=cv.getContext('2d');
+const G=20,INK='#5a2d27';
+
+/* --- dot art: each sweet is painted on a 20x20 grid, then outlined --- */
+function paint(f,ink=INK){
+  const b=new Array(G*G).fill(null),s=(x,y,c)=>{if(x>=0&&y>=0&&x<G&&y<G)b[y*G+x]=c};
+  const each=(t,c)=>{for(let y=0;y<G;y++)for(let x=0;x<G;x++)if(t(x+.5,y+.5))s(x,y,c)};
+  const t={
+    el:(cx,cy,rx,ry,c)=>each((x,y)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1,c),
+    r:(x,y,w,h,c)=>each((a,d)=>a>x&&a<x+w&&d>y&&d<y+h,c),
+    poly:(c,...p)=>each((x,y)=>{let k=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const a=p[i],d=p[i+1],e=p[j],g=p[j+1];if((d>y)!==(g>y)&&x<(e-a)*(y-d)/(g-d)+a)k=!k}return k},c),
+    d:(c,...p)=>{for(let i=0;i<p.length;i+=2)s(p[i],p[i+1],c)},
+    face:(x,y)=>{s(x,y,INK);s(x,y+1,INK);s(x+5,y,INK);s(x+5,y+1,INK);s(x+2,y+1,INK);s(x+3,y+1,INK);s(x-1,y+2,'#ff8fa8');s(x+6,y+2,'#ff8fa8')}
+  };
+  f(t);
+  const c=document.createElement('canvas');c.width=c.height=G;const q=c.getContext('2d');
+  for(let y=0;y<G;y++)for(let x=0;x<G;x++){
+    let k=b[y*G+x];
+    if(!k&&((x&&b[y*G+x-1])||(x<G-1&&b[y*G+x+1])||(y&&b[y*G+x-G])||(y<G-1&&b[y*G+x+G])))k=ink;
+    if(k){q.fillStyle=k;q.fillRect(x,y,1,1)}
+  }
+  return c;
+}
+const W1='#fffdf6',CR='#fff0cf',PK='#ff9db5',RD='#e8375f',YL='#ffd65c',CH='#8a4b34',CK='#e9a95b',CD='#c97f3a',GN='#7cc36a',MT='#9fe0cf',PU='#c9a4ea',BL='#8fd0f2';
+const SWEETS=[
+['キャンディ','つつみ紙がカサカサ鳴ります。',t=>{t.poly(PK,1,5,6,10,1,15);t.poly(PK,19,5,14,10,19,15);t.el(10,10,6,6,RD);t.el(10,10,6,5,PK);t.d(W1,7,6,8,6,6,7)  ;t.face(7,10)}],
+['プリン','ぷるぷる。ゆれるのがしごとです。',t=>{t.poly(YL,5,5,15,5,18,17,2,17);t.poly(CH,5,4,15,4,16,8,4,8);t.d(CH,5,8,9,8,10,8,14,8);t.d('#c98a5e',6,5,7,5);t.face(7,11)}],
+['クッキー','かじると、いい音がします。',t=>{t.el(10,10,8,8,CK);t.d(CH,6,5,7,5,12,4,13,5,15,8,4,9,8,15,9,15,14,14,13,14,10,6);t.face(7,9)}],
+['ドーナツ','まん中は、さいしょから空いています。',t=>{t.el(10,10,9,8,CK);t.el(10,9,8,7,PK);t.el(10,9,2.5,2,INK);t.d(YL,5,5,14,5,4,9);t.d(W1,8,3,16,9);t.d(MT,12,3,3,7);t.face(7,12)}],
+['マカロン','はさまれているところが好き。',t=>{t.el(10,7,8,5,PU);t.el(10,14,8,4,PU);t.r(2,9,16,3,'#b184db');t.r(3,10,14,2,W1);t.d(W1,6,4,7,4,5,5);t.face(7,6)}],
+['いちごショート','いちごは、さいごに食べる派です。',t=>{t.poly(CR,2,8,18,8,18,18,2,18);t.r(2,8,16,3,W1);t.r(2,13,16,2,RD);t.el(10,5,3,3.5,RD);t.d(GN,9,1,10,1,11,2,8,2);t.d(YL,9,4,11,5);t.face(7,14)}],
+['カップケーキ','くるくるクリームがじまんです。',t=>{t.poly(MT,4,11,16,11,14,18,6,18);t.d('#6fc4ae',7,12,7,13,12,12,12,13);t.el(10,9,7.5,3,PK);t.el(10,6,5,3,'#ffb9ca');t.el(10,3,2,2,RD);t.face(7,13)}],
+['ソフトクリーム','とけないうちに、どうぞ。',t=>{t.poly(CK,5,11,15,11,10.5,19,9.5,19);t.d(CD,8,13,11,13,9,15,10,16);t.el(10,10,6.5,3,W1);t.el(10,6.5,5,3,CR);t.el(10,3.5,3,2.5,W1);t.face(7,8)}],
+['だんご','三つで、なかよし。',t=>{t.r(9,1,2,18,CD);t.el(10,4,4,3.5,PK);t.el(10,10,5,4,W1);t.el(10,15,4,3,GN);t.face(7,9)}],
+['たいやき','しっぽまで、あんこ入り。',t=>{t.poly(CK,13,10,19,4,19,16);t.el(8.5,10,7.5,6,CK);t.d(CD,10,7,11,8,10,12,11,11,12,9,13,10,17,8,17,12);t.d(INK,4,8,4,9,2,11,3,11);t.d('#ff8fa8',5,11,6,11)}],
+['ペロペロキャンディ','ぐるぐる見ていると、ねむくなります。',t=>{t.r(9,12,2,7,W1);t.el(10,8,7,7,BL);t.el(10,8,5.5,5.5,W1);t.el(10,8,4.5,4.5,PK);t.d(W1,5,3,14,12);t.face(7,7)}],
+['どらやき','ふっくらしています。',t=>{t.el(10,7,9,5,CD);t.el(10,14,9,4,CD);t.r(1,9,18,3,CH);t.el(10,6,7,3,CK);t.face(7,6)}],
+['さくらもち','葉っぱのおふとん。',t=>{t.el(10,10,7.5,6.5,'#ffb3c6');t.poly(GN,2,12,10,10,18,12,16,18,4,18);t.d('#4f9a4a',10,12,10,13,10,14,10,15,8,15,12,15);t.d(W1,6,5,7,5);t.face(7,7)}],
+['板チョコ','パキッとわって、はんぶんこ。',t=>{t.r(3,2,14,16,CH);t.d('#a8664a',4,3,5,3,11,3,12,3);t.r(9,2,1,9,'#6b3626');t.r(3,6,14,1,'#6b3626');t.r(2,11,16,7,RD);t.r(2,11,16,1,YL);t.face(7,13)}],
+['ロールケーキ','のの字がチャームポイント。',t=>{t.el(10,10,8.5,8.5,CK);t.el(10,10,7,7,W1);t.el(10,10,5,5,CR);t.d(CK,10,5,11,5,12,6,13,7);t.d(RD,4,10,15,12,9,15);t.face(7,9)}],
+['ホットケーキ','バターがすべり台をしています。',t=>{t.el(10,15,9,3.5,CD);t.el(10,12,9,3.5,CK);t.el(10,9,9,3.5,CD);t.el(10,8,9,3.5,YL);t.r(7,3,6,4,'#fff08a');t.d(CD,4,10,4,11,15,10,15,11,15,12);t.face(7,11)}],
+['シュークリーム','かぶりつくと、はみ出します。',t=>{t.el(10,14,8,4,CK);t.r(2,10,16,3,W1);t.el(10,7,7.5,5.5,CK);t.d(W1,6,4,9,3,13,5,4,7,11,2);t.face(7,6)}],
+['クリームソーダ','しゅわしゅわの音つき。',t=>{t.r(14,1,2,6,RD);t.poly(GN,4,7,16,7,14,18,6,18);t.el(9,6,5,3.5,W1);t.el(6,2.5,1.8,1.8,RD);t.d('#d6f5c8',6,10,13,15,8,16,13,10);t.face(7,11)}],
+['モンブラン','てっぺんに、くりの王さま。',t=>{t.r(3,15,14,3,CK);t.el(10,12,7,4,'#d9a066');t.el(10,8,5,3.5,'#e8b87e');t.d(CD,4,11,5,12,14,12,15,11,8,7,11,7);t.el(10,4,3,2.5,CH);t.d('#c98a5e',9,3);t.face(7,11)}],
+['わたあめ','空からちぎってきました。',t=>{t.r(9,12,2,7,CD);t.el(6,9,4.5,4.5,'#ffc3d8');t.el(14,9,4.5,4.5,BL);t.el(10,5.5,5.5,4,'#ffd9e6');t.el(10,10,5,4,'#ffc3d8');t.face(7,8)}],
+['チーズケーキ','しっとり、落ちついた性格です。',t=>{t.poly(YL,2,9,14,3,18,9);t.r(2,9,16,6,CR);t.r(2,15,16,3,CD);t.d('#fff08a',12,5,13,5,10,7);t.face(7,10)}],
+['かきごおり','頭がキーンとしたら、ひとやすみ。',t=>{t.el(10,9,7,7,W1);t.el(10,6,5.5,4.5,RD);t.d('#ff8fa8',8,3,7,4);t.d(RD,5,9,9,10,13,9);t.poly(BL,2,11,18,11,14,18,6,18);t.face(7,12)}],
+['エクレア','つやつやの、おめかし中。',t=>{t.el(10,12,9,5,CK);t.r(2,11,16,2,W1);t.el(10,8.5,8.5,4,CH);t.d('#c98a5e',5,6,6,6,7,5);t.d(YL,10,5,13,6,15,8);t.face(7,13)}],
+['おいわいケーキ','ぜんぶそろった、おいわいです！',t=>{t.r(6,2,1,4,BL);t.r(10,2,1,4,PK);t.r(14,2,1,4,MT);t.d(YL,6,1,10,1,14,1);t.r(4,6,12,5,PK);t.r(4,6,12,2,W1);t.r(1,11,18,7,CR);t.r(1,11,18,2,W1);t.d(W1,3,13,4,13,15,13,16,13);t.d(RD,2,10,17,10);t.face(7,14)}]
+];
+const ART=SWEETS.map(s=>paint(s[2]));
+const DARK=ART.map(a=>{const c=document.createElement('canvas');c.width=c.height=G;const q=c.getContext('2d');q.drawImage(a,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#f0d3b4';q.fillRect(0,0,G,G);return c});
+const STAR=[[PK,'#ffd0dc'],[YL,'#fff3b8'],[PU,'#ead8fa'],[BL,'#d5effc']].map(([a,b])=>paint(t=>{t.el(10,10,5,5,a);t.d(a,10,4,9,4,4,9,4,10,15,9,15,10,9,15,10,15,6,5,13,5,5,13,14,13);t.d(b,8,7,9,7,7,8)}));
+const CUP=paint(t=>{t.el(10,16,8,2,W1);t.el(15,10,3.5,3.5,W1);t.el(15,10,1.7,1.7,'#b7a0dc');t.poly(W1,3,6,15,6,13,15,5,15);t.r(4,6,10,2,CD);t.d(RD,8,11,10,11,9,12);t.d(BL,5,9,12,9)},'#5d4590');
+
+/* --- save --- */
+const KEY='okashi-nyoro-v1',ALL=SWEETS.length;
+let save={n:0,mute:false};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');save.n=Math.max(0,o.n|0);save.mute=!!o.mute}catch(e){}
+let cloud=null,cloudT=0;
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}
+  if(cloud){clearTimeout(cloudT);cloudT=setTimeout(()=>cloud.set({n:save.n,at:Date.now()}).catch(()=>{}),500)}};
+
+/* --- puzzles: a random walk is made first, so every board can be solved --- */
+let n=0,W=4,H=4,cup=[],kind=[],route=[],path=[],won=false,fall=[];
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function nb(i){const x=i%W,y=(i/W)|0,o=[];if(x>0)o.push(i-1);if(x<W-1)o.push(i+1);if(y>0)o.push(i-W);if(y<H-1)o.push(i+W);return o}
+const adj=(a,b)=>nb(a).includes(b);
+function gen(){
+  [W,H]=n<3?[4,4]:n<7?[5,5]:n<13?[5,6]:n<19?[6,6]:[6,7];
+  const r=rng(n*7919+41),N=W*H;let top=-1e9;
+  for(let a=0;a<500;a++){
+    let c=(r()*N)|0;const seen=new Set([c]),p=[c];
+    for(;;){const o=nb(c).filter(j=>!seen.has(j));if(!o.length)break;
+      let m=9,k=o[0];
+      if(r()<.3)k=o[(r()*o.length)|0];
+      else for(const j of o){const d=nb(j).filter(q=>!seen.has(q)).length;if(d<m||(d===m&&r()<.5)){m=d;k=j}}
+      seen.add(k);p.push(k);c=k}
+    const cov=p.length/N;let s=r()-Math.abs(cov-.86)*60;
+    for(let i=0;i<N;i++)if(!seen.has(i))s-=nb(i).filter(j=>!seen.has(j)).length*2;
+    if(s>top){top=s;route=p}
+  }
+  const on=new Set(route);cup=Array.from({length:N},(_,i)=>!on.has(i));
+  const pool=[...STAR,...ART.slice(0,Math.min(n,ALL))],pick=[];
+  for(let k=0;k<4;k++)pick.push(n&&k<2?pool[STAR.length+((r()*Math.min(n,ALL))|0)]:STAR[(r()*4)|0]);
+  kind=cup.map(()=>pick[(r()*4)|0]);
+}
+function load(k,keep){
+  n=k;gen();path=[route[0]];won=false;fall=[];
+  if(Array.isArray(keep)&&keep[0]===route[0])for(const v of keep.slice(1)){if(!(v>=0&&v<W*H)||cup[v]||path.includes(v)||!adj(path[path.length-1],v))break;path.push(v)}
+  if(path.length===route.length)path.length=1;
+  $('win').hidden=true;shelf();ui();fit();
+}
+
+/* --- drawing (20 dots per square, enlarged by CSS) --- */
+function disc(x,y,r,c){ctx.fillStyle=c;for(let j=-r;j<r;j++){const w=Math.round(Math.sqrt(r*r-(j+.5)**2));ctx.fillRect(x-w,y+j,w*2,1)}}
+const mid=i=>[(i%W)*G+10,((i/W)|0)*G+10];
+function link(a,b,r,c){const[x,y]=mid(a),[u,v]=mid(b);ctx.fillStyle=c;if(x===u)ctx.fillRect(x-r,Math.min(y,v),r*2,G);else ctx.fillRect(Math.min(x,u),y-r,G,r*2)}
+function draw(){
+  const ate=new Set(path),t=Date.now();
+  for(let i=0;i<W*H;i++){
+    const x=(i%W)*G,y=((i/W)|0)*G,odd=((i%W)+((i/W)|0))%2;
+    ctx.fillStyle=cup[i]?'#b7a0dc':odd?'#fff6e4':'#ffe6c9';ctx.fillRect(x,y,G,G);
+    if(cup[i])ctx.drawImage(CUP,x,y);
+    else if(!ate.has(i))ctx.drawImage(kind[i],x,y+((t/500+i)%4<1?-1:0));
+  }
+  const L=path.length;
+  path.forEach((p,k)=>{const[x,y]=mid(p);disc(x,y,8,INK);if(k)link(path[k-1],p,8,INK)});
+  path.forEach((p,k)=>{if(k)link(path[k-1],p,7,'#55c9ae')});
+  path.forEach((p,k)=>{const[x,y]=mid(p);disc(x,y,7,'#55c9ae');
+    if(k)link(path[k-1],p,0,'#fff')});
+  for(let k=1;k<L;k++){const[x,y]=mid(path[k-1]),[u,v]=mid(path[k]),a=(x+u)/2,b=(y+v)/2;ctx.fillStyle=won&&(t/150|0)%2?'#ffd65c':'#fff0cf';
+    if(x===u)ctx.fillRect(a-7,b-3,14,6);else ctx.fillRect(a-3,b-7,6,14)}
+  path.forEach((p,k)=>{if(k<L-1){const[x,y]=mid(p);ctx.fillStyle='#b5f0e0';ctx.fillRect(x-4,y-5,3,2)}});
+  const h=path[L-1],[x,y]=mid(h);let dx=0,dy=1;if(L>1){const[u,v]=mid(path[L-2]);dx=Math.sign(x-u);dy=Math.sign(y-v)}
+  disc(x,y,9,INK);disc(x,y,8,'#6fd9bf');
+  ctx.fillStyle='#c4f5e8';ctx.fillRect(x-5,y-6,3,2);
+  if(!won&&L>1&&(t/400|0)%3===0){ctx.fillStyle='#e8375f';ctx.fillRect(x+dx*9-1,y+dy*9-1,3,3)}
+  const ex=x+dx*2,ey=y+dy*2-1;
+  ctx.fillStyle=INK;
+  if((t%3200)<200||won){ctx.fillRect(ex-5,ey,3,1);ctx.fillRect(ex+2,ey,3,1)}
+  else{ctx.fillRect(ex-5,ey-2,3,4);ctx.fillRect(ex+2,ey-2,3,4);ctx.fillStyle='#fff';ctx.fillRect(ex-5,ey-2,1,2);ctx.fillRect(ex+2,ey-2,1,2)}
+  ctx.fillStyle=INK;ctx.fillRect(ex-1,ey+3,2,1);
+  ctx.fillStyle='#e8375f';ctx.fillRect(ex-6,ey+3,2,1);ctx.fillRect(ex+4,ey+3,2,1);
+  for(const f of fall)ctx.drawImage(f.a,f.x|0,f.y|0);
+}
+function fit(){
+  const box=cv.parentElement,land=matchMedia('(orientation:landscape) and (max-height:620px)').matches;
+  const s=Math.min((box.clientWidth-20)/W,(land?innerHeight-60:Math.max(300,innerHeight*.62))/H,96);
+  if(cv.width!==W*G||cv.height!==H*G){cv.width=W*G;cv.height=H*G}
+  cv.style.width=s*W+'px';cv.style.height=s*H+'px';draw();
+}
+function show(c,a){const q=c.getContext('2d');q.clearRect(0,0,G,G);q.drawImage(a,0,0)}
+function shelf(){
+  const g=Math.min(save.n,ALL);$('got').textContent=g+' / '+ALL;
+  if(!$('shelf').children.length)$('shelf').innerHTML=SWEETS.map((_,i)=>`<button data-i="${i}"><canvas width="20" height="20"></canvas></button>`).join('');
+  [...$('shelf').children].forEach((b,i)=>{show(b.firstChild,i<g?ART[i]:DARK[i]);b.setAttribute('aria-label',i<g?SWEETS[i][0]:'まだ届いていないお菓子')});
+}
+function ui(){
+  $('goal').textContent=(n+1)+'もんめ';$('cnt').textContent=route.length-path.length;
+  $('undo').disabled=$('reset').disabled=path.length<2||won;$('hint').disabled=won;
+  $('snd').textContent='おと：'+(save.mute?'オフ':'オン');
+  window.claude?.hot?.snapshot?.(()=>({n,path:won?[]:path}));
+}
+
+/* --- sound: wakes again after the phone pauses it --- */
+let ac=null;const AC=window.AudioContext||window.webkitAudioContext;
+function getAC(){if(!AC)return null;if(!ac||ac.state==='closed')ac=new AC();if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
+function unlock(){if(save.mute||!AC)return;try{getAC()}catch(e){return}setTimeout(()=>{if(ac&&ac.state!=='running'&&!document.hidden){ac.close().catch(()=>{});ac=null;getAC()}},250)}
+for(const e of['pointerdown','touchstart','keydown'])addEventListener(e,unlock,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
+function tone(f,f2,d,type,v,wait=0){
+  if(save.mute)return;
+  try{if(!getAC())return;const t=ac.currentTime+wait,o=ac.createOscillator(),g=ac.createGain();o.type=type;
+    o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+const PENTA=[523,587,659,784,880,1047,1175,1319,1568];
+const munch=()=>{const f=PENTA[Math.min(8,(path.length/route.length*9)|0)];tone(f,f,.22,'sine',.14);tone(f*2,f*2,.08,'triangle',.04)};
+const back=()=>tone(700,160,.22,'triangle',.1);
+const tune=a=>a.forEach((f,k)=>tone(f,f,.35,'triangle',.11,k*.12));
+
+/* --- moves --- */
+function step(i){
+  if(won||i<0||i>=W*H||cup[i])return;
+  const at=path.indexOf(i),L=path.length;
+  if(at===L-1)return;
+  if(at>=0){path.length=at+1;back()}
+  else if(adj(path[L-1],i)){path.push(i);munch();if(path.length===route.length)return finish()}
+  else return;
+  ui();draw();
+}
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function finish(){
+  won=true;const k=n,i=k%ALL,fresh=k<ALL;
+  save.n=Math.max(save.n,k+1);store();ui();draw();
+  tune(k===ALL-1?[523,659,784,1047,784,1047,1319,1568]:[523,659,784,1047]);
+  show($('prize'),ART[i]);
+  $('wtit').textContent=k===ALL-1?'お菓子がぜんぶそろった！':SWEETS[i][0];
+  $('wmsg').textContent=k===ALL-1?'このあとも、おかわりの問題がずっと続きます。':fresh?SWEETS[i][1]:'おかわりが届きました。';
+  $('go').textContent=k>=ALL-1?'おかわりする':'つぎのお菓子へ';
+  const open=()=>{if(!won||n!==k)return;fall=[];draw();shelf();$('say').textContent=SWEETS[i][0]+'：'+SWEETS[i][1];$('win').hidden=false};
+  if(calm.matches)return open();
+  fall=Array.from({length:22},(_,q)=>({a:STAR[q%4],x:Math.random()*(W*G-G),y:-20-Math.random()*H*G*.8,v:1.2+Math.random()*1.6}));
+  let t0=performance.now();
+  const tick=t=>{if(!won||n!==k)return;for(const f of fall)f.y+=f.v;draw();if(t-t0<1300)requestAnimationFrame(tick);else open()};requestAnimationFrame(tick);
+}
+function cellAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;return x<0||y<0||x>=W||y>=H?-1:(y|0)*W+(x|0)}
+let drag=false,last=-1;
+function reach(c){ // a quick swipe along one line fills every square it passed
+  const h=path[path.length-1];if(c<0||c===h)return;
+  if(adj(h,c)||path.includes(c))return step(c);
+  const hx=h%W,hy=(h/W)|0,cx=c%W,cy=(c/W)|0;if(hx!==cx&&hy!==cy)return;
+  const d=Math.sign(cx-hx)+Math.sign(cy-hy)*W;for(let s=h+d;;s+=d){if(cup[s]||path.includes(s))break;step(s);if(s===c||won)break}
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}drag=true;last=cellAt(e);reach(last)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const c=cellAt(e);if(c===last)return;last=c;reach(c)});
+for(const e of['pointerup','pointercancel'])cv.addEventListener(e,()=>{drag=false;last=-1});
+cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage,button'))e.preventDefault()});
+addEventListener('keydown',e=>{const h=path[path.length-1],m={ArrowLeft:-1,ArrowRight:1,ArrowUp:-W,ArrowDown:W}[e.key];if(!m)return;e.preventDefault();if(adj(h,h+m))step(h+m)});
+
+$('undo').onclick=()=>{if(path.length>1&&!won){path.pop();back();ui();draw()}};
+$('reset').onclick=()=>{if(!won){path.length=1;back();ui();draw()}};
+$('hint').onclick=()=>{ // go back to where the answer still fits, then take one step
+  if(won)return;let k=0;while(k<path.length&&path[k]===route[k])k++;
+  if(k<path.length){path.length=k;back();$('say').textContent='ヒント：ここまで戻ると、ぜんぶ食べられます。';ui();draw()}
+  else{$('say').textContent='ヒント：1マス進めました。';step(route[k])}
+};
+$('go').onclick=()=>load(n+1);
+$('snd').onclick=()=>{save.mute=!save.mute;store();ui();if(!save.mute)munch()};
+$('shelf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  if(i<save.n){$('say').textContent=SWEETS[i][0]+'：'+SWEETS[i][1];const f=PENTA[i%9];tone(f,f*1.2,.2,'sine',.14)}else $('say').textContent=`あと${i+1-save.n}問で届きます。`};
+$('wipe').onclick=()=>{$('wipe').hidden=true;$('ask').hidden=false};
+$('no').onclick=()=>{$('ask').hidden=true;$('wipe').hidden=false};
+$('yes').onclick=()=>{save.n=0;store();$('no').onclick();$('say').textContent='1問とくたびに、お菓子が1つ届きます。';load(0)};
+const ro=new ResizeObserver(fit);ro.observe(cv.parentElement);addEventListener('resize',fit);
+setInterval(()=>{if(!won&&!document.hidden&&!calm.matches)draw()},200);
+
+const start=d=>d&&Number.isInteger(d.n)&&d.n>=0&&d.n<=save.n?load(d.n===save.n-1&&!d.path?.length?save.n:d.n,d.path):load(save.n);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+
+/* keep progress in the viewer's own account when there is one */
+(async()=>{try{
+  const db=await window.claude?.use?.('db'),user=await window.claude?.use?.('user');if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  const ref=db.doc('data/users/'+id+'/game/progress'),snap=await ref.get();
+  if(!snap.exists&&snap.metadata?.fromCache)return;
+  const far=snap.exists?(snap.data()?.n|0):0;cloud=ref;
+  if(far>save.n){save.n=far;if(path.length<2&&!won)load(far);else shelf()}
+  store();
+}catch(e){}})();
+}
+</script>
+</body>
+</html>
