@@ -265,17 +265,44 @@ function ui(){
   window.claude?.hot?.snapshot?.(()=>({c:co,n,path:won?[]:path}));
 }
 
-/* --- sound: wakes again after the phone pauses it --- */
-let ac=null;const AC=window.AudioContext||window.webkitAudioContext;
-function getAC(){if(!AC)return null;if(!ac||ac.state==='closed')ac=new AC();if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
-function unlock(){if(save.mute||!AC)return;try{getAC()}catch(e){return}setTimeout(()=>{if(ac&&ac.state!=='running'&&!document.hidden){ac.close().catch(()=>{});ac=null;getAC()}},250)}
-for(const e of['pointerdown','touchstart','keydown'])addEventListener(e,unlock,{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
-function tone(f,f2,d,type,v,wait=0){
+/* --- sound --- */
+let ac=null;
+/* iPhone pauses sound in the background, and can leave it silent while still saying "running".
+   So after coming back, the old player is woken for the moment and replaced by a new one when the finger
+   lifts: iPhone only lets sound start from a finished touch, not from a timer or the start of a touch. */
+const AC=window.AudioContext||window.webkitAudioContext;
+let stale=false;
+function getAC(){
+  if(!AC)return null;
+  if(!ac||ac.state==='closed')ac=new AC();
+  if(ac.state!=='running')ac.resume().catch(()=>{});
+  return ac;
+}
+function unlock(){if(!save.mute)try{getAC()}catch(e){}}
+function revive(){
+  if(save.mute||!AC)return;
+  try{
+    if(ac&&(stale||ac.state==='interrupted')){const old=ac;ac=null;setTimeout(()=>old.close().catch(()=>{}),600)}
+    stale=false;
+    const c=getAC(),b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0);
+    setTimeout(()=>{if(ac===c&&c.state!=='running')stale=true},400); // still stuck: the next touch makes a new one
+  }catch(e){ac=null}
+}
+for(const ev of['pointerdown','touchstart'])addEventListener(ev,unlock,{capture:true,passive:true});
+for(const ev of['touchend','click','keydown'])addEventListener(ev,revive,{capture:true,passive:true});
+const away=()=>{stale=true},returned=()=>{if(ac&&!document.hidden)unlock()};
+document.addEventListener('visibilitychange',()=>document.hidden?away():returned());
+addEventListener('pagehide',away);addEventListener('pageshow',e=>{if(e.persisted)away();returned()});
+function playNow(fn){ // if sound is still waking up, play only when it wakes right away, so notes never pile up
   if(save.mute)return;
-  try{if(!getAC())return;const t=ac.currentTime+wait,o=ac.createOscillator(),g=ac.createGain();o.type=type;
+  try{const c=getAC();if(!c)return;
+    if(c.state==='running')return fn();
+    const t=performance.now();c.resume().then(()=>{if(ac===c&&performance.now()-t<250)try{fn()}catch(e){}}).catch(()=>{})}catch(e){}
+}
+function tone(f,f2,d,type,v,wait=0){
+  playNow(()=>{const t=ac.currentTime+wait,o=ac.createOscillator(),g=ac.createGain();o.type=type;
     o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)});
 }
 const PENTA=[523,587,659,784,880,1047,1175,1319,1568];
 const munch=()=>{const f=PENTA[Math.min(8,(path.length/route.length*9)|0)];tone(f,f,.22,'sine',.14);tone(f*2,f*2,.08,'triangle',.04)};
