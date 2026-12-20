@@ -30,7 +30,7 @@ canvas{image-rendering:pixelated}
 <style>
 .roof{height:44px;background:repeating-linear-gradient(90deg,var(--berry) 0 32px,var(--cream) 32px 64px);-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 28px no-repeat,radial-gradient(circle at 16px 0,#000 15.5px,#0000 16px) 0 28px/32px 16px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% 28px no-repeat,radial-gradient(circle at 16px 0,#000 15.5px,#0000 16px) 0 28px/32px 16px repeat-x}
 main{max-width:520px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direction:column;gap:12px}
-h1{font-size:clamp(30px,8.6vw,40px);line-height:1.05;margin:0;text-align:center;font-weight:400}
+h1{white-space:nowrap;font-size:clamp(22px,6.6vw,32px);line-height:1.05;margin:0;text-align:center;font-weight:400}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tabs button[aria-pressed=true]{background:var(--berry);color:#fff;box-shadow:inset 0 -4px 0 #a81e43}
 .rule{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:0}
@@ -342,6 +342,15 @@ $('yes').onclick=()=>{save[co]=0;store();$('no').onclick();$('say').textContent=
 const ro=new ResizeObserver(fit);ro.observe(cv.parentElement);addEventListener('resize',fit);
 const swap=c=>{if(c===co)return;co=save.c=c;store();$('no').onclick();$('say').textContent=c==='h'?'ここからは、最後がプレゼントの箱。新しいお菓子が24種類届きます。':'のんびりコースにもどりました。';load(save[c])};
 $('tn').onclick=()=>swap('n');$('th').onclick=()=>swap('h');
+/* phones with enlarged text: shrink a label until it fits on its one line */
+function squeeze(els,pad){
+  let low=1e9;
+  for(const e of els){e.style.fontSize='';const g=document.createRange();g.selectNodeContents(e);let f=parseFloat(getComputedStyle(e).fontSize);
+    for(let k=0;k<8;k++){const w=g.getBoundingClientRect().width,room=e.clientWidth-pad;if(w<=room||room<20)break;f*=Math.min(.97,room/w);e.style.fontSize=f+'px';low=Math.min(low,f)}}
+  if(low<1e9)for(const e of els)e.style.fontSize=low+'px';
+}
+const labels=()=>{squeeze([document.querySelector('h1')],0);squeeze([...document.querySelectorAll('.ctl button')],8)};
+labels();addEventListener('resize',labels);document.fonts?.ready?.then(labels);document.fonts?.addEventListener?.('loadingdone',labels);
 setInterval(()=>{if(!won&&!document.hidden&&!calm.matches)draw()},200);
 
 const start=d=>{if(d?.c==='h'||d?.c==='n')co=d.c;const m=save[co];
