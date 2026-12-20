@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="おかしニョロ">
-<meta name="claude:search" content="おかしニョロニョロは、ドット絵のグミのヘビを指でなぞり、お菓子を一筆書きでぜんぶ食べるのんびりパズルゲーム。1問とくたびに顔つきのかわいいお菓子が1つ届き、24種類がお菓子屋さんの棚にならぶ。ピンクとクリーム色のレトロな見た目。スネークゲームと一筆書きとコレクションを合わせたような遊び。">
+<meta name="claude:search" content="おかしニョロニョロは、ドット絵のグミのヘビを指でなぞり、お菓子を一筆書きでぜんぶ食べるのんびりパズルゲーム。1問とくたびに顔つきのかわいいお菓子が1つ届き、棚にならぶ。のんびりと、最後にプレゼントの箱で終わるむずかしいの2コースがあり、お菓子は全48種類。ピンクとクリーム色のレトロな見た目。スネークゲームと一筆書きとコレクションを合わせたような遊び。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
@@ -31,13 +31,15 @@ canvas{image-rendering:pixelated}
 .roof{height:44px;background:repeating-linear-gradient(90deg,var(--berry) 0 32px,var(--cream) 32px 64px);-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 28px no-repeat,radial-gradient(circle at 16px 0,#000 15.5px,#0000 16px) 0 28px/32px 16px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% 28px no-repeat,radial-gradient(circle at 16px 0,#000 15.5px,#0000 16px) 0 28px/32px 16px repeat-x}
 main{max-width:520px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direction:column;gap:12px}
 h1{font-size:clamp(30px,8.6vw,40px);line-height:1.05;margin:0;text-align:center;font-weight:400}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button[aria-pressed=true]{background:var(--berry);color:#fff;box-shadow:inset 0 -4px 0 #a81e43}
 .rule{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:0}
 .rule b{font-size:22px;color:#b81f49;font-weight:400}
 .stage{position:relative;background:var(--ink);padding:10px;display:flex;justify-content:center;box-shadow:0 8px 0 #d98a9c}
 #cv{display:block;touch-action:none}
 .win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--cream);border:8px solid var(--ink);text-align:center;padding:8px}
 .win canvas{width:min(44%,170px);height:auto;animation:pop .5s}
-.win p{margin:0;font-size:26px;line-height:1.2}
+.win p{margin:0;font-size:24px;line-height:1.2;text-wrap:balance;word-break:auto-phrase}
 .win small{font-size:15px;text-wrap:balance;word-break:auto-phrase}
 .win button{background:var(--berry);color:#fff;box-shadow:inset 0 -4px 0 #a81e43;margin-top:4px;padding-inline:24px}
 @keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
@@ -47,6 +49,7 @@ h1{font-size:clamp(30px,8.6vw,40px);line-height:1.05;margin:0;text-align:center;
 <div class="roof" aria-hidden="true"></div>
 <main>
   <h1>おかしニョロニョロ</h1>
+  <div class="tabs"><button id="tn" aria-pressed="true">のんびり</button><button id="th" aria-pressed="false">むずかしい</button></div>
   <p class="rule"><span id="goal">1もんめ</span><span>のこり <b id="cnt">0</b> こ</span></p>
   <div class="stage">
     <canvas id="cv" width="80" height="80" aria-label="お菓子がならんだパズルの盤面"></canvas>
@@ -65,12 +68,12 @@ h1{font-size:clamp(30px,8.6vw,40px);line-height:1.05;margin:0;text-align:center;
   @media (orientation:landscape) and (max-height:620px){
     .roof{display:none}
     main{max-width:1100px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:start;padding-top:12px}
-    main>*{grid-column:2}.stage{grid-column:1;grid-row:1/span 7;width:min(calc(100vh - 32px),52vw)}
+    main>*{grid-column:2}.stage{grid-column:1;grid-row:1/span 8;width:min(calc(100vh - 32px),52vw)}
   }
   </style>
-  <section class="shelf"><h2><span>お菓子のたな</span><span id="got">0 / 24</span></h2><div id="shelf"></div><p id="say" aria-live="polite">1問とくたびに、お菓子が1つ届きます。</p></section>
-  <p class="how">ヘビの頭から、となりのマスへ指でなぞって、お菓子をぜんぶ食べます。ティーカップのマスは通れません。体の上をなぞると、そこまで戻れます。</p>
-  <div class="rec"><button id="wipe">記録をリセット</button><span id="ask" hidden>たなを空にして、はじめからにしますか？ <button id="yes">はい</button> <button id="no">やめる</button></span></div>
+  <section class="shelf"><h2><span id="sname">のんびりのたな</span><span id="got">0 / 24</span></h2><div id="shelf"></div><p id="say" aria-live="polite">1問とくたびに、お菓子が1つ届きます。</p></section>
+  <p class="how" id="how">ヘビの頭から、となりのマスへ指でなぞって、お菓子をぜんぶ食べます。ティーカップのマスは通れません。体の上をなぞると、そこまで戻れます。</p>
+  <div class="rec"><button id="wipe">記録をリセット</button><span id="ask" hidden><span id="askt"></span> <button id="yes">はい</button> <button id="no">やめる</button></span></div>
 </main>
 <script>
 {
@@ -124,25 +127,66 @@ const SWEETS=[
 ['エクレア','つやつやの、おめかし中。',t=>{t.el(10,12,9,5,CK);t.r(2,11,16,2,W1);t.el(10,8.5,8.5,4,CH);t.d('#c98a5e',5,6,6,6,7,5);t.d(YL,10,5,13,6,15,8);t.face(7,13)}],
 ['おいわいケーキ','ぜんぶそろった、おいわいです！',t=>{t.r(6,2,1,4,BL);t.r(10,2,1,4,PK);t.r(14,2,1,4,MT);t.d(YL,6,1,10,1,14,1);t.r(4,6,12,5,PK);t.r(4,6,12,2,W1);t.r(1,11,18,7,CR);t.r(1,11,18,2,W1);t.d(W1,3,13,4,13,15,13,16,13);t.d(RD,2,10,17,10);t.face(7,14)}]
 ];
-const ART=SWEETS.map(s=>paint(s[2]));
-const DARK=ART.map(a=>{const c=document.createElement('canvas');c.width=c.height=G;const q=c.getContext('2d');q.drawImage(a,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#f0d3b4';q.fillRect(0,0,G,G);return c});
+const HARD=[
+['せんべい','パリッと、いい音じまん。',t=>{t.el(10,10,8.5,8.5,CK);t.el(10,10,6.5,6.5,'#f0bd78');t.poly('#3c5a48',5,11,15,11,15,18,5,18);t.d(CD,5,6,8,4,13,5,15,8);t.face(7,8)}],
+['いちご大福','中に、いちごをかくしています。',t=>{t.el(10,12,8.5,6.5,W1);t.el(10,6.5,4,4.5,RD);t.d(GN,9,2,10,2,8,3,11,3);t.d(YL,8,6,11,5,12,8);t.el(10,14,8,4.5,W1);t.face(7,12)}],
+['ようかん','しずかで、つやつや。',t=>{t.r(2,7,16,10,'#7a3346');t.r(2,7,16,2,'#a0506a');t.d(YL,14,12,15,12,15,13,14,11,4,14);t.d('#d98aa0',3,7,4,7);t.face(6,12)}],
+['おはぎ','あんこのコートを着ています。',t=>{t.el(10,11,8.5,6.5,'#8a4560');t.d('#a9627f',5,8,8,6,12,7,15,9,4,12,14,14,9,15,16,12);t.face(7,10)}],
+['カステラ','底のざらめが、ごちそうです。',t=>{t.r(3,5,14,12,YL);t.r(3,4,14,3,CD);t.r(3,15,14,2,CK);t.d(W1,5,16,9,16,13,16);t.face(7,10)}],
+['りんごあめ','お祭りの、にぎやか担当。',t=>{t.r(9,1,2,6,CK);t.el(10,12,7.5,6.5,RD);t.d('#ffb3c6',5,9,6,8,5,10);t.d(GN,12,5,13,4,13,5);t.face(7,11)}],
+['チョコバナナ','カラフルなつぶで、おしゃれ。',t=>{t.r(9,14,2,5,CK);t.el(10,9,4.5,8,YL);t.el(10,7.5,4.5,6.5,CH);t.d(PK,8,3,12,5);t.d(BL,11,3,7,5);t.d(YL,9,5,12,11);t.d(W1,7,11);t.face(7,8)}],
+['アイスキャンディー','ソーダ味。夏のつもりです。',t=>{t.r(9,14,2,5,CK);t.r(5,3,10,12,BL);t.r(6,2,8,1,BL);t.d(W1,6,4,6,5,6,6,13,13);t.face(7,8)}],
+['ゼリー','つつくと、ぷるんと返事をします。',t=>{t.poly('#b58be0',6,4,14,4,17,16,3,16);t.d('#e3cdf7',7,5,8,5,6,7);t.d(RD,13,6,14,7);t.r(2,16,16,2,W1);t.face(7,10)}],
+['ワッフル','でこぼこに、シロップをためます。',t=>{t.el(10,10,8.5,8.5,CK);for(const k of[5,9,13]){t.r(3,k,14,1,CD);t.r(k+.5|0,3,1,14,CD)}t.r(6,2,5,4,'#fff08a');t.r(6,10,8,4,CK);t.face(7,10)}],
+['バウムクーヘン','年輪のぶんだけ、ものしりです。',t=>{t.el(10,10,9,9,CD);t.el(10,10,8,8,CR);t.el(10,10,6.5,6.5,CK);t.el(10,10,5.5,5.5,CR);t.el(10,8,2,2,INK);t.face(7,12)}],
+['プレッツェル','むすび目は、ひみつです。',t=>{t.el(6,8,5,5,CD);t.el(14,8,5,5,CD);t.el(10,13,6,4.5,CD);t.el(5.5,8,1.6,1.8,INK);t.el(14.5,8,1.6,1.8,INK);t.d(W1,9,6,3,5,16,5,8,16,13,15);t.face(7,11)}],
+['チュロス','おさとうを、たっぷり着ました。',t=>{t.poly(CD,4,13,13,2,17,6,8,18);t.poly(CK,5,13,13,3,15,5,7,15);t.d(W1,12,5,13,7,8,9,10,12,6,14,14,4);t.face(8,9)}],
+['クロワッサン','三日月のまねが上手です。',t=>{t.el(10,11,9,6.5,CK);t.el(10,17,5,3.5,null);t.r(6,6,1,9,CD);t.r(13,6,1,9,CD);t.d('#f7cf94',8,5,9,5,10,5,4,8,15,8);t.face(7,10)}],
+['クレープ','くるっと巻かれて、ごきげん。',t=>{t.el(7,6,4,4,W1);t.el(12.5,5.5,3.5,3.5,RD);t.d(YL,12,4,14,5);t.poly(CK,2,6,18,8,11,19,9,19);t.poly(PK,5,13,15,13,11,19,9,19);t.face(7,9)}],
+['ポップコーン','はじけるのが、とくいです。',t=>{t.el(6,6,3.5,3,CR);t.el(10,4,3.5,3,W1);t.el(14,6,3.5,3,CR);t.poly(W1,3,8,17,8,15,18,5,18);t.r(5,9,2,9,RD);t.r(13,9,2,9,RD);t.face(7,12)}],
+['アップルパイ','焼きたてが、いちばん元気。',t=>{t.poly(CK,2,8,18,8,16,17,4,17);t.el(10,8,8.5,4.5,YL);t.d(CD,4,7,6,6,8,5,10,8,12,5,14,6,16,7,7,8,13,8);t.r(4,12,12,1,RD);t.face(7,13)}],
+['フルーツタルト','宝石みたい、と言われます。',t=>{t.poly(CK,2,10,18,10,15,17,5,17);t.el(10,9,8,3,CR);t.el(5.5,7,2.5,2.5,RD);t.el(10,6,2.5,2.5,GN);t.el(14.5,7,2.5,2.5,'#7b7fe0');t.d(W1,5,6,9,5,14,6);t.face(7,12)}],
+['ミルフィーユ','サクサクの、三階だて。',t=>{t.r(2,6,16,3,CD);t.r(3,9,14,3,W1);t.r(2,12,16,2,CD);t.r(2,14,16,4,CK);t.el(10,4.5,2.5,2.5,RD);t.d(GN,10,1,9,2);t.r(2,11,16,4,CR);t.face(7,12)}],
+['ティラミス','ちょっぴり大人の味です。',t=>{t.r(3,4,14,14,CR);t.r(3,3,14,4,CH);t.r(3,14,14,2,CD);t.d('#b5745a',5,4,8,5,12,4,15,5);t.face(7,9)}],
+['パフェ','上から下まで、お楽しみ。',t=>{t.poly(CR,3,7,17,7,12,16,8,16);t.r(9,15,2,3,BL);t.r(6,18,8,1,BL);t.poly(PK,4,9,16,9,15,11,5,11);t.el(7,5,3.5,3.5,W1);t.el(12.5,5,3,3,CH);t.el(10,2.5,1.8,1.8,RD);t.face(7,11)}],
+['ジンジャークッキー','ボタンが、おきにいり。',t=>{t.el(10,6,5,5,CD);t.r(2,10,16,3,CD);t.r(6,10,8,5,CD);t.r(5,14,4,4,CD);t.r(11,14,4,4,CD);t.d(W1,2,11,17,11,5,17,8,17,11,17,14,17);t.d(RD,9,12,10,12,9,14,10,14);t.face(7,5)}],
+['ブッシュ・ド・ノエル','切りかぶのふりが上手です。',t=>{t.el(10,12,9,5.5,CH);t.r(3,9,12,7,CH);t.el(15,12,3.5,4.5,CR);t.el(15,12,1.8,2.5,CD);t.d('#b5745a',3,9,5,8,9,8,4,15,8,16);t.d(GN,6,5,7,5,9,5,10,5);t.d(RD,8,5,8,4);t.d(W1,4,7,11,6,12,7);t.face(5,11)}],
+['お菓子の家','むずかしいコースの、ぜんぶをといた証です！',t=>{t.r(3,9,14,9,CK);t.poly(RD,1,10,10,1,19,10);t.d(W1,9,4,10,4,6,7,13,7,3,9,8,9,11,9,16,9);t.d(MT,10,6,5,8);t.d(YL,9,6,14,8);t.r(13,2,2,3,CH);t.d(PK,3,17,5,17,7,17,12,17,14,17,16,17);t.face(7,12)}]
+];
+const BOARDS=["6611ULDDRDDLDLUUUULULLDRDRDDLDLUUR","6620DDLULURULUURRDRURRDLDLDRRDDLLUR","6618DDRURDRRRUULDLULULLUURRDRDRUURD","6608URRRDLDLLLUULDDDDRRURRRDDLULDLL","6705DDDLUUULDLULLDDRRDRDRDRDLLLLLUUURDRD","6705LLLDLULDDRDDLDRDRURDRURULLULURRURDD","6702RRDRDLLULLULDDRDRRRDRDDLULULLLDDRURD","6723DDLDLUULDLDLUURULURRRDRURUULLDLULDLU","6703LLLDRDLDDDDRUUURURURURDDDLLDRDRDLLUL","6731LURRULULURURDDRUURRDLDRDLDLDRRDLLLLL","7720DDDDLLURUUULDDLDLDLLURUULUUURDRDDRUUURRDRU","7739DRRUULURUUULDDLULULLLDDDDDRDRURULLUUURDDRR","7716DRDLDRRDRRUULULURRUULLDLULLLDRDLDRDLDRDRR","7713ULDLULLDLULDDDDDRDRRRRURUUULDDLDLLURURULLDL","7730DLDLUUUUUURRRRDRURDDDDDDLLLURRULURULLDLLURU","7727UULULLLLLDDRURRDLDLDLDRDRURDRRRUULUULDLDRD","7700RRDLLDDDDRDRUULURURURURRDLDRDLLLDRRRDDLULDL","7834DDLDLLURURULLULURRDRRULURULLLDLULLDRDLDDRDRDLDLU","7828RDLDDRRRRRURUUULDDLDLLURUURURURULLDLDLDLULUURDRUR","7807URDRDLDLDRDLDRDRRRRURULLDLLURURRRUUULULLDRDRDLLL","7809URRDRURDDDLLULLDLUUULDDDDDDRURURRDRURDDDLULDLULDL","7804LLLDLDRRURRRURDDLDRDDDDLUULDLDLLULUUURDDRRURUULDL","7842DRRRULLULUUUUURDDDDRRDRDRDRUULULULULUURDRURDRDLDR","7806LLDRRDDDLULULULULLDDDDDDDRURDRURDRRULULULDLULUURD","7839DRDRUUUULDLLUURRRUULDLULDLDLUULDDDRDLDDDRURDRUULU","7854RUUUUUUULDLDDRDLDRDLDLUULDLDLUUURUULURURRDLDRDDL","7845UURULLDLDLDDRURDRRURDRUULURULURUULLDDLULULLDDRDL","7841DDLLLURURULLLDDDLLURUULUURULURRRDDLDRRRRULLURRUL","7828UUUURDDDRUUURDDRURURDDDDLULLDLDLLDRDRURRDRURULL","7850LUURUULURULURRRRRRDLDRDDLDDRDLLUUUUULULDDRDDLDDR","7853RURUULDLDLDLLLUURDRURULLURURRDRURUULDLULDLLULDDD","7847RDLLLULLDLUURULURRDRDRRRULURUULULDDDLULLLUURDRUR","7803LDDRDRUUURDRDLDRDLLLLDRRRRDDLULDLULDLULUURUULUURD","7820DLDRDDDLULDLLLLUUURDDRURRULURURURULLLDLDDLLURUULD","7840RDDLLULDLLLURURRULLLURULURURRRRDRDLLULLDRDRDRRU","7805RDDDDLDRDDLULULULURRURULULDDLUULDLDRDLDDRDLDRRURD","7803RRRDDLULDLULDDLUUULDDDDRDLDDRRUURURURDRDDLDLLURUR","7824LURURULLLLDRDLDDDDDRRULUURDRDDRRURUULDLUURUUURDD","7801LDDRDLDRDLDDRRRRRURULULDDLLURULURULUURRRDRDDLULUL","7801LDDRRUURRDRURDDLLLDRRRDLDRDLDLLLLLURRULULURRDRDRD","7815LURURRDLDDRRDDLLULULDDRDLDRRURDRURDRUUULUURUULDLD","7844DLLURULURULUUURDDRDRDLDRDRDRRUULLURURUUULDDLULLUR","7802LLDDDRURURURRDRDLLLDLDLDLDDRURURURURRDDDLULDLDRR","7835DDRRRRRURUUULDDLLDLULULUUUURRDLDDRDRURURURULLDLDL","7843LDRRURDRRURULLURRUUUULDDLDLDLDLLURUULUURDRDRURULL","7854RUUULDDLDLULURRUURURULULDLLULLDDDRURRDLDLDLDRDL","7801LDDRDLDRDLDDRURRDRUULULURRULLUURDRURDRDLDRDLDDRDL","7835UUUUURDDDRUURURRRDLLDRDRDLDDRDLLLUURUULDLDLDLDRR"];
+const ART=SWEETS.map(s=>paint(s[2])),ARTH=HARD.map(s=>paint(s[2]));
+const shade=a=>{const c=document.createElement('canvas');c.width=c.height=G;const q=c.getContext('2d');q.drawImage(a,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#f0d3b4';q.fillRect(0,0,G,G);return c};
+const COURSE={n:{name:'のんびり',list:SWEETS,art:ART,dark:ART.map(shade)},h:{name:'むずかしい',list:HARD,art:ARTH,dark:ARTH.map(shade)}};
+const BOX=paint(t=>{t.r(3,9,14,9,RD);t.r(2,6,16,4,'#f2557a');t.r(9,6,2,12,YL);t.el(7,4,3,2,YL);t.el(13,4,3,2,YL);t.d('#ffb3c6',3,7,4,7)});
 const STAR=[[PK,'#ffd0dc'],[YL,'#fff3b8'],[PU,'#ead8fa'],[BL,'#d5effc']].map(([a,b])=>paint(t=>{t.el(10,10,5,5,a);t.d(a,10,4,9,4,4,9,4,10,15,9,15,10,9,15,10,15,6,5,13,5,5,13,14,13);t.d(b,8,7,9,7,7,8)}));
 const CUP=paint(t=>{t.el(10,16,8,2,W1);t.el(15,10,3.5,3.5,W1);t.el(15,10,1.7,1.7,'#b7a0dc');t.poly(W1,3,6,15,6,13,15,5,15);t.r(4,6,10,2,CD);t.d(RD,8,11,10,11,9,12);t.d(BL,5,9,12,9)},'#5d4590');
 
 /* --- save --- */
 const KEY='okashi-nyoro-v1',ALL=SWEETS.length;
-let save={n:0,mute:false};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');save.n=Math.max(0,o.n|0);save.mute=!!o.mute}catch(e){}
+let save={n:0,h:0,c:'n',mute:false},co='n';
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');save.n=Math.max(0,o.n|0);save.h=Math.max(0,o.h|0);if(o.c==='h')save.c=co='h';save.mute=!!o.mute}catch(e){}
 let cloud=null,cloudT=0;
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}
-  if(cloud){clearTimeout(cloudT);cloudT=setTimeout(()=>cloud.set({n:save.n,at:Date.now()}).catch(()=>{}),500)}};
+  if(cloud){clearTimeout(cloudT);cloudT=setTimeout(()=>cloud.set({n:save.n,h:save.h,at:Date.now()}).catch(()=>{}),500)}};
 
 /* --- puzzles: a random walk is made first, so every board can be solved --- */
-let n=0,W=4,H=4,cup=[],kind=[],route=[],path=[],won=false,fall=[];
+let n=0,W=4,H=4,cup=[],kind=[],route=[],path=[],won=false,fall=[],goal=-1;
 function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function nb(i){const x=i%W,y=(i/W)|0,o=[];if(x>0)o.push(i-1);if(x<W-1)o.push(i+1);if(y>0)o.push(i-W);if(y<H-1)o.push(i+W);return o}
 const adj=(a,b)=>nb(a).includes(b);
+const own=()=>[...ART.slice(0,save.n),...ARTH.slice(0,save.h)];
+function genHard(){ // checked boards, easiest first; the last square is the present box
+  const r=rng(n*6007+977);let v=BOARDS[n],f=0;
+  if(n>=ALL){v=BOARDS[ALL+(n-ALL)%(BOARDS.length-ALL)];f=(n/4|0)%4} // after that: late boards, mirrored
+  W=+v[0];H=+v[1];const m=i=>{let x=i%W,y=(i/W)|0;if(f&1)x=W-1-x;if(f&2)y=H-1-y;return y*W+x};
+  const p=[+v.slice(2,4)];for(const c of v.slice(4))p.push(p[p.length-1]+{L:-1,R:1,U:-W,D:W}[c]);
+  route=p.map(m);goal=route[route.length-1];
+  const on=new Set(route),o=own(),pick=[];cup=Array.from({length:W*H},(_,i)=>!on.has(i));
+  for(let k=0;k<5;k++)pick.push(o.length&&k<3?o[(r()*o.length)|0]:STAR[(r()*4)|0]);
+  kind=cup.map(()=>pick[(r()*5)|0]);
+}
 function gen(){
+  goal=-1;if(co==='h')return genHard();
   [W,H]=n<3?[4,4]:n<7?[5,5]:n<13?[5,6]:n<19?[6,6]:[6,7];
   const r=rng(n*7919+41),N=W*H;let top=-1e9;
   for(let a=0;a<500;a++){
@@ -173,14 +217,14 @@ function disc(x,y,r,c){ctx.fillStyle=c;for(let j=-r;j<r;j++){const w=Math.round(
 const mid=i=>[(i%W)*G+10,((i/W)|0)*G+10];
 function link(a,b,r,c){const[x,y]=mid(a),[u,v]=mid(b);ctx.fillStyle=c;if(x===u)ctx.fillRect(x-r,Math.min(y,v),r*2,G);else ctx.fillRect(Math.min(x,u),y-r,G,r*2)}
 function draw(){
-  const ate=new Set(path),t=Date.now();
+  const ate=new Set(path),t=Date.now(),L=path.length;
   for(let i=0;i<W*H;i++){
     const x=(i%W)*G,y=((i/W)|0)*G,odd=((i%W)+((i/W)|0))%2;
     ctx.fillStyle=cup[i]?'#b7a0dc':odd?'#fff6e4':'#ffe6c9';ctx.fillRect(x,y,G,G);
     if(cup[i])ctx.drawImage(CUP,x,y);
+    else if(i===goal){if(L===route.length-1&&(t/300|0)%2){ctx.fillStyle='#ffd65c';ctx.fillRect(x,y,G,G)}if(!ate.has(i))ctx.drawImage(BOX,x,y)}
     else if(!ate.has(i))ctx.drawImage(kind[i],x,y+((t/500+i)%4<1?-1:0));
   }
-  const L=path.length;
   path.forEach((p,k)=>{const[x,y]=mid(p);disc(x,y,8,INK);if(k)link(path[k-1],p,8,INK)});
   path.forEach((p,k)=>{if(k)link(path[k-1],p,7,'#55c9ae')});
   path.forEach((p,k)=>{const[x,y]=mid(p);disc(x,y,7,'#55c9ae');
@@ -208,15 +252,17 @@ function fit(){
 }
 function show(c,a){const q=c.getContext('2d');q.clearRect(0,0,G,G);q.drawImage(a,0,0)}
 function shelf(){
-  const g=Math.min(save.n,ALL);$('got').textContent=g+' / '+ALL;
+  const c=COURSE[co],g=Math.min(save[co],ALL);$('got').textContent=g+' / '+ALL;$('sname').textContent=c.name+'のたな';
   if(!$('shelf').children.length)$('shelf').innerHTML=SWEETS.map((_,i)=>`<button data-i="${i}"><canvas width="20" height="20"></canvas></button>`).join('');
-  [...$('shelf').children].forEach((b,i)=>{show(b.firstChild,i<g?ART[i]:DARK[i]);b.setAttribute('aria-label',i<g?SWEETS[i][0]:'まだ届いていないお菓子')});
+  [...$('shelf').children].forEach((b,i)=>{show(b.firstChild,i<g?c.art[i]:c.dark[i]);b.setAttribute('aria-label',i<g?c.list[i][0]:'まだ届いていないお菓子')});
 }
 function ui(){
+  $('tn').setAttribute('aria-pressed',co==='n');$('th').setAttribute('aria-pressed',co==='h');
+  $('how').textContent='ヘビの頭から、となりのマスへ指でなぞって、お菓子をぜんぶ食べます。ティーカップのマスは通れません。体の上をなぞると、そこまで戻れます。'+(co==='h'?'むずかしいコースは、最後にプレゼントの箱で終わります。箱には、ほかをぜんぶ食べてから入れます。':'');
   $('goal').textContent=(n+1)+'もんめ';$('cnt').textContent=route.length-path.length;
   $('undo').disabled=$('reset').disabled=path.length<2||won;$('hint').disabled=won;
   $('snd').textContent='おと：'+(save.mute?'オフ':'オン');
-  window.claude?.hot?.snapshot?.(()=>({n,path:won?[]:path}));
+  window.claude?.hot?.snapshot?.(()=>({c:co,n,path:won?[]:path}));
 }
 
 /* --- sound: wakes again after the phone pauses it --- */
@@ -242,24 +288,27 @@ function step(i){
   const at=path.indexOf(i),L=path.length;
   if(at===L-1)return;
   if(at>=0){path.length=at+1;back()}
-  else if(adj(path[L-1],i)){path.push(i);munch();if(path.length===route.length)return finish()}
+  else if(adj(path[L-1],i)){
+    if(i===goal&&L<route.length-1){tone(140,110,.18,'triangle',.1);$('say').textContent='プレゼントの箱は、さいごのマスです。';return}
+    path.push(i);munch();if(path.length===route.length)return finish()}
   else return;
   ui();draw();
 }
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function finish(){
   won=true;const k=n,i=k%ALL,fresh=k<ALL;
-  save.n=Math.max(save.n,k+1);store();ui();draw();
-  tune(k===ALL-1?[523,659,784,1047,784,1047,1319,1568]:[523,659,784,1047]);
-  show($('prize'),ART[i]);
-  $('wtit').textContent=k===ALL-1?'お菓子がぜんぶそろった！':SWEETS[i][0];
-  $('wmsg').textContent=k===ALL-1?'このあとも、おかわりの問題がずっと続きます。':fresh?SWEETS[i][1]:'おかわりが届きました。';
+  const c=COURSE[co],end=k===ALL-1;
+  save[co]=Math.max(save[co],k+1);store();ui();draw();
+  tune(end?[523,659,784,1047,784,1047,1319,1568]:[523,659,784,1047]);
+  show($('prize'),c.art[i]);
+  $('wtit').textContent=end?'24種類ぜんぶそろった！':c.list[i][0];
+  $('wmsg').textContent=end?(co==='n'&&save.h<ALL?'おかわりの問題が続きます。むずかしいコースも、どうぞ。':'このあとも、おかわりの問題がずっと続きます。'):fresh?c.list[i][1]:'おかわりが届きました。';
   $('go').textContent=k>=ALL-1?'おかわりする':'つぎのお菓子へ';
-  const open=()=>{if(!won||n!==k)return;fall=[];draw();shelf();$('say').textContent=SWEETS[i][0]+'：'+SWEETS[i][1];$('win').hidden=false};
+  const open=()=>{if(!won||n!==k||COURSE[co]!==c)return;fall=[];draw();shelf();$('say').textContent=c.list[i][0]+'：'+c.list[i][1];$('win').hidden=false};
   if(calm.matches)return open();
   fall=Array.from({length:22},(_,q)=>({a:STAR[q%4],x:Math.random()*(W*G-G),y:-20-Math.random()*H*G*.8,v:1.2+Math.random()*1.6}));
   let t0=performance.now();
-  const tick=t=>{if(!won||n!==k)return;for(const f of fall)f.y+=f.v;draw();if(t-t0<1300)requestAnimationFrame(tick);else open()};requestAnimationFrame(tick);
+  const tick=t=>{if(!won||n!==k||COURSE[co]!==c)return;for(const f of fall)f.y+=f.v;draw();if(t-t0<1300)requestAnimationFrame(tick);else open()};requestAnimationFrame(tick);
 }
 function cellAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;return x<0||y<0||x>=W||y>=H?-1:(y|0)*W+(x|0)}
 let drag=false,last=-1;
@@ -286,14 +335,17 @@ $('hint').onclick=()=>{ // go back to where the answer still fits, then take one
 $('go').onclick=()=>load(n+1);
 $('snd').onclick=()=>{save.mute=!save.mute;store();ui();if(!save.mute)munch()};
 $('shelf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
-  if(i<save.n){$('say').textContent=SWEETS[i][0]+'：'+SWEETS[i][1];const f=PENTA[i%9];tone(f,f*1.2,.2,'sine',.14)}else $('say').textContent=`あと${i+1-save.n}問で届きます。`};
-$('wipe').onclick=()=>{$('wipe').hidden=true;$('ask').hidden=false};
+  if(i<save[co]){const q=COURSE[co].list[i];$('say').textContent=q[0]+'：'+q[1];const f=PENTA[i%9];tone(f,f*1.2,.2,'sine',.14)}else $('say').textContent=`あと${i+1-save[co]}問で届きます。`};
+$('wipe').onclick=()=>{$('askt').textContent=COURSE[co].name+'のたなを空にして、1もんめからにしますか？ ';$('wipe').hidden=true;$('ask').hidden=false};
 $('no').onclick=()=>{$('ask').hidden=true;$('wipe').hidden=false};
-$('yes').onclick=()=>{save.n=0;store();$('no').onclick();$('say').textContent='1問とくたびに、お菓子が1つ届きます。';load(0)};
+$('yes').onclick=()=>{save[co]=0;store();$('no').onclick();$('say').textContent='1問とくたびに、お菓子が1つ届きます。';load(0)};
 const ro=new ResizeObserver(fit);ro.observe(cv.parentElement);addEventListener('resize',fit);
+const swap=c=>{if(c===co)return;co=save.c=c;store();$('no').onclick();$('say').textContent=c==='h'?'ここからは、最後がプレゼントの箱。新しいお菓子が24種類届きます。':'のんびりコースにもどりました。';load(save[c])};
+$('tn').onclick=()=>swap('n');$('th').onclick=()=>swap('h');
 setInterval(()=>{if(!won&&!document.hidden&&!calm.matches)draw()},200);
 
-const start=d=>d&&Number.isInteger(d.n)&&d.n>=0&&d.n<=save.n?load(d.n===save.n-1&&!d.path?.length?save.n:d.n,d.path):load(save.n);
+const start=d=>{if(d?.c==='h'||d?.c==='n')co=d.c;const m=save[co];
+  load(d&&Number.isInteger(d.n)&&d.n>=0&&d.n<=m&&d.path?.length?d.n:m,d?.path)};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 
 /* keep progress in the viewer's own account when there is one */
@@ -302,8 +354,9 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
   const id=await user.id();if(!id)return;
   const ref=db.doc('data/users/'+id+'/game/progress'),snap=await ref.get();
   if(!snap.exists&&snap.metadata?.fromCache)return;
-  const far=snap.exists?(snap.data()?.n|0):0;cloud=ref;
-  if(far>save.n){save.n=far;if(path.length<2&&!won)load(far);else shelf()}
+  const o=snap.exists?snap.data()||{}:{},was=save[co];cloud=ref;
+  save.n=Math.max(save.n,o.n|0);save.h=Math.max(save.h,o.h|0);
+  if(save[co]>was&&path.length<2&&!won)load(save[co]);else shelf();
   store();
 }catch(e){}})();
 }
